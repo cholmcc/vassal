@@ -5,7 +5,6 @@
 OUT_DIR		:= out
 PKG_TAG		:= $(shell dpkg-parsechangelog --show-field Version | \
 		     sed 's/\([0-9][0-9.]*\)-\([0-9][0-9]*\)-*\([0-9a-z]*\).*/\1/')
-#PKG_TAG		:= $(shell git describe --tags --abbrev=4)
 
 JAVAC		:= javac
 JAVAC_FLAGS	:= -g --release 17 -d $(OUT_DIR)
@@ -19,6 +18,10 @@ ADOC_FLAGS	:= -a project-version=$(PKG_TAG) -a webfonts!
 LB_VERS		:= $(shell dpkg-query --showformat='$${Version}' \
 			--show liblogback-java | sed 's/1://')
 LB_MINOR	:= $(word 2, $(subst ., ,$(LB_VERS)))
+LB_NEWER	:= $(intcmp $(LB_MINOR),6,0,1,1)
+ifdef DEB_VASSAL_NEWER_LB
+LB_NEWER	:= 1
+endif
 
 TEST_SRCDIR	:= vassal-app/src/test
 APP_SRCDIR	:= vassal-app/src/main
@@ -27,7 +30,7 @@ APP_SRC	    	:= $(shell find $(APP_JSRCDIR)/bsh          -name "*.java") \
 	           $(shell find $(APP_JSRCDIR)/org/netbeans -name "*.java") \
 		   $(shell find $(APP_JSRCDIR)/org/litesoft -name "*.java") \
 		   $(shell find $(APP_JSRCDIR)/VASSAL       -name "*.java")
-ifneq ($(LB_MINOR),6)
+ifneq ($(LB_NEWER),1)
 APP_SRC		:= $(filter-out vassal-app/src/main/java/VASSAL/tools/logging/PropertyNoCaseStartsWithCondition.java, $(APP_SRC))
 endif
 
@@ -140,7 +143,7 @@ deprecated: .compile
 	cp -a $(APP_ICON)                        $(OUT_DIR)/
 	cp -a $(APP_HELP)                        $(OUT_DIR)/
 	cp -a $(APP_MISC)			 $(OUT_DIR)/
-ifneq ($(LB_MINOR),6)
+ifneq ($(LB_NEWER),1)
 	cp -a dist/logback-1.2.xml $(OUT_DIR)/logback.xml
 else
 	cp -a vassal-app/src/main/resources/logback.xml $(OUT_DIR)/logback.xml
@@ -237,7 +240,7 @@ endif
 		debian/tmp/usr/share/icons/hicolor/scalable/apps/$(APP_NAME).svg
 
 	#cp dist/linux/vassal.sharedmimeinfo debian/vassal.sharedmimeinfo
-	echo lb=$(LB_VERS) lm=$(LB_MINOR)
+	echo lb=$(LB_VERS) lm=$(LB_MINOR) ln=$(LB_NEWER)
 
 	touch .stage 
 
